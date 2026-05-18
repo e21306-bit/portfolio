@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FYP Portfolio — EMG Silent Speech Recognition</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #00e5ff;
+    --accent2: #7b2fff;
+    --accent3: #ff3d6e;
+    --text: #e8e8f0;
+    --muted: #7070a0;
+    --green: #00ffb3;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 2.5rem;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 8rem 2.5rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 70% 50%, rgba(0,229,255,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 80%, rgba(123,47,255,0.1) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  /* EMG waveform SVG background */
+  .hero-wave {
+    position: absolute;
+    right: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 55%;
+    opacity: 0.12;
+    pointer-events: none;
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 700px;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    border: 1px solid rgba(0,229,255,0.3);
+    padding: 0.3rem 0.8rem;
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .hero-tag::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(1.4); }
+  }
+
+  .hero h1 {
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.8;
+    max-width: 520px;
+    margin-bottom: 2.5rem;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .meta-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+    border-radius: 2px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .meta-chip strong { color: var(--text); }
+
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 0.85rem 1.8rem;
+    border-radius: 2px;
+    text-decoration: none;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  .hero-cta:hover { opacity: 0.85; transform: translateY(-2px); }
+
+  /* ── SECTION COMMON ── */
+  section {
+    padding: 5rem 2.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .section-title {
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.5rem;
+  }
+
+  .section-divider {
+    width: 3rem;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    margin-bottom: 3rem;
+    border-radius: 2px;
+  }
+
+  /* ── ABOUT ── */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+
+  .about-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 1.8rem;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .about-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .about-card h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.8rem;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.82rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .about-card p, .about-card li {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  .about-card ul { padding-left: 1.2rem; }
+  .about-card li { margin-bottom: 0.3rem; }
+
+  /* skill tags */
+  .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .tag.green { border-color: rgba(0,255,179,0.3); color: var(--green); }
+  .tag.blue  { border-color: rgba(0,229,255,0.3); color: var(--accent); }
+  .tag.purple{ border-color: rgba(123,47,255,0.3); color: var(--accent2); }
+  .tag.red   { border-color: rgba(255,61,110,0.3); color: var(--accent3); }
+
+  /* ── WEEKLY LOG ── */
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--accent), var(--accent2), transparent);
+  }
+
+  .week-entry {
+    position: relative;
+    margin-bottom: 2.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .week-entry::before {
+    content: '';
+    position: absolute;
+    left: -2.35rem;
+    top: 0.4rem;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  .week-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.8rem;
+    cursor: pointer;
+  }
+
+  .week-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    background: rgba(0,229,255,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,255,0.25);
+    padding: 0.25rem 0.7rem;
+    border-radius: 2px;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  .week-title {
+    font-size: 1rem;
+    font-weight: 700;
+    flex: 1;
+  }
+
+  .week-date {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .week-body {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.5rem;
+  }
+
+  .week-body h4 {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+    margin-top: 1rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .week-body h4:first-child { margin-top: 0; }
+
+  .week-body p, .week-body li {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.75;
+  }
+
+  .week-body ul { padding-left: 1.2rem; }
+  .week-body li { margin-bottom: 0.25rem; }
+
+  .ref-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent2);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(123,47,255,0.3);
+    padding-bottom: 1px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .ref-link:hover { color: var(--accent); border-color: rgba(0,229,255,0.5); }
+
+  /* ── RESOURCES ── */
+  .resources-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.2rem;
+  }
+
+  .resource-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.4rem;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .resource-card:hover {
+    border-color: rgba(0,229,255,0.3);
+    transform: translateY(-3px);
+  }
+
+  .resource-type {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .resource-card h4 {
+    font-size: 0.92rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+    line-height: 1.4;
+  }
+
+  .resource-card p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ── PROGRESS ── */
+  .progress-section { }
+  .progress-item { margin-bottom: 1.2rem; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    margin-bottom: 0.4rem;
+  }
+  .progress-label span:first-child { color: var(--text); font-weight: 600; }
+  .progress-label span:last-child  { color: var(--muted); font-family: 'Space Mono', monospace; font-size: 0.75rem; }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 1.5s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  /* ── CONTACT / SUBMIT ── */
+  .submit-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .submit-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+  }
+
+  .submit-box h3 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+  }
+
+  .submit-box p {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-bottom: 1.5rem;
+    line-height: 1.7;
+  }
+
+  .deadline-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(255,61,110,0.1);
+    border: 1px solid rgba(255,61,110,0.3);
+    color: var(--accent3);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 2px;
+    letter-spacing: 0.08em;
+    margin-bottom: 2rem;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 2.5rem;
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  /* ── EDIT HINT ── */
+  .edit-hint {
+    background: rgba(123,47,255,0.08);
+    border: 1px dashed rgba(123,47,255,0.35);
+    color: var(--accent2);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    padding: 0.7rem 1rem;
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    nav { padding: 1rem 1.2rem; }
+    .nav-links { gap: 1rem; }
+    .hero { padding: 7rem 1.2rem 3rem; }
+    section { padding: 3.5rem 1.2rem; }
+    .about-grid { grid-template-columns: 1fr; }
+    .hero-wave { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">// FYP PORTFOLIO</div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#weekly">Weekly Log</a></li>
+    <li><a href="#resources">Resources</a></li>
+    <li><a href="#progress">Progress</a></li>
+    <li><a href="#submit">Submit</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+
+  <!-- EMG waveform decoration -->
+  <svg class="hero-wave" viewBox="0 0 600 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="0,100 30,100 35,40 40,160 50,80 60,120 70,100 100,100 105,20 110,180 120,90 130,110 140,100 200,100 205,50 215,150 225,85 235,115 245,100 300,100 305,30 315,170 325,75 335,125 345,100 400,100 405,55 415,145 425,88 435,112 445,100 500,100 505,45 515,155 525,82 535,118 545,100 600,100"
+      stroke="#00e5ff" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    <polyline points="0,130 30,130 35,70 40,190 50,110 60,150 70,130 100,130 105,50 110,210 120,120 130,140 140,130 200,130"
+      stroke="#7b2fff" stroke-width="1.5" fill="none" stroke-linejoin="round" opacity="0.6"/>
+  </svg>
+
+  <div class="hero-content">
+    <div class="hero-tag">Final Year Project — 2025 / 2026</div>
+    <h1>EMG Based<br/><span>Silent Speech</span><br/>Recognition</h1>
+    <p class="hero-sub">
+      A personal portfolio documenting research, activities, and weekly progress
+      in developing a surface electromyography (sEMG) system for silent speech interface applications.
+    </p>
+    <div class="hero-meta">
+      <div class="meta-chip"><strong>Student:</strong> [Your Name Here]</div>
+      <div class="meta-chip"><strong>ID:</strong> [Student ID]</div>
+      <div class="meta-chip"><strong>Supervisor:</strong> [Lecturer Name]</div>
+      <div class="meta-chip"><strong>University:</strong> [Your University]</div>
+    </div>
+    <a href="#weekly" class="hero-cta">View Weekly Log ↓</a>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-label">01 — About</div>
+  <h2 class="section-title">Project Overview</h2>
+  <div class="section-divider"></div>
+
+  <div class="edit-hint">✏ Edit tip: Replace all [bracketed text] with your real info. Each section below is yours to personalise.</div>
+
+  <div class="about-grid">
+    <div class="about-card">
+      <h3>Project Description</h3>
+      <p>
+        This project investigates the use of surface electromyography (sEMG) signals captured from
+        facial and neck muscles to recognise silent or mouthed speech — enabling communication
+        without producing audible sound. The system processes raw bio-signals, extracts features,
+        and classifies speech commands using machine learning models.
+      </p>
+    </div>
+    <div class="about-card">
+      <h3>My Role in the Group</h3>
+      <p>
+        [Describe your specific role here, e.g.:]
+      </p>
+      <ul>
+        <li>Signal acquisition and hardware setup</li>
+        <li>Preprocessing pipeline development</li>
+        <li>Feature extraction (time-domain, frequency-domain)</li>
+        <li>Model training and evaluation</li>
+      </ul>
+    </div>
+    <div class="about-card">
+      <h3>Technical Skills Applied</h3>
+      <div class="tags">
+        <span class="tag blue">Python</span>
+        <span class="tag blue">NumPy / SciPy</span>
+        <span class="tag green">sEMG Signal Processing</span>
+        <span class="tag purple">Machine Learning</span>
+        <span class="tag purple">Scikit-learn</span>
+        <span class="tag red">Arduino / Hardware</span>
+        <span class="tag green">Feature Extraction</span>
+        <span class="tag blue">Matplotlib</span>
+      </div>
+    </div>
+    <div class="about-card">
+      <h3>Research Objectives</h3>
+      <ul>
+        <li>Acquire clean sEMG signals from speech muscles</li>
+        <li>Build robust preprocessing & noise filtering pipeline</li>
+        <li>Extract discriminative features for ML classification</li>
+        <li>Achieve high accuracy silent speech word recognition</li>
+        <li>Evaluate real-time feasibility of the system</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- WEEKLY LOG -->
+<section id="weekly">
+  <div class="section-label">02 — Weekly Log</div>
+  <h2 class="section-title">My Weekly Activities</h2>
+  <div class="section-divider"></div>
+  <p style="color:var(--muted);font-size:0.88rem;margin-bottom:2.5rem;">
+    Each entry below documents only the activities <strong style="color:var(--text)">I personally</strong> conducted that week — as required by the brief. Update this every week before Thursday.
+  </p>
+
+  <div class="timeline">
+
+    <!-- WEEK 1 -->
+    <div class="week-entry">
+      <div class="week-header">
+        <span class="week-badge">WEEK 01</span>
+        <span class="week-title">Project Introduction & Topic Selection</span>
+        <span class="week-date">May 2026</span>
+      </div>
+      <div class="week-body">
+        <h4>Activities I Did</h4>
+        <ul>
+          <li>Attended the introductory briefing session with the supervisor</li>
+          <li>Reviewed and shortlisted potential FYP topics</li>
+          <li>Selected EMG-based silent speech recognition as the project focus</li>
+          <li>Formed the project group and assigned initial roles</li>
+          <li>Created this portfolio website</li>
+        </ul>
+        <h4>Materials / References Used</h4>
+        <ul>
+          <li>
+            <a class="ref-link" href="https://ieeexplore.ieee.org/" target="_blank">↗ IEEE Xplore — Initial literature search on EMG silent speech</a>
+          </li>
+          <li>Supervisor's introductory slides / project brief document</li>
+          <li>
+            <a class="ref-link" href="https://www.nature.com/articles/s41591-023-02443-7" target="_blank">↗ Nature (2023) — EMG-based silent speech interface research</a>
+          </li>
+        </ul>
+        <h4>Reflection</h4>
+        <p>This week established the foundation for our project. I need to deepen my understanding of sEMG signal characteristics before next session.</p>
+        <div class="tags" style="margin-top:0.8rem;">
+          <span class="tag green">Literature Review</span>
+          <span class="tag blue">Planning</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- WEEK 2 -->
+    <div class="week-entry">
+      <div class="week-header">
+        <span class="week-badge">WEEK 02</span>
+        <span class="week-title">Literature Review — EMG & Signal Processing</span>
+        <span class="week-date">May 2026</span>
+      </div>
+      <div class="week-body">
+        <h4>Activities I Did</h4>
+        <ul>
+          <li>Read 4 research papers on surface EMG signal characteristics</li>
+          <li>Studied time-domain and frequency-domain feature extraction methods</li>
+          <li>Summarised key findings and shared with group via shared doc</li>
+          <li>Set up Python environment with NumPy, SciPy, MNE library</li>
+        </ul>
+        <h4>Materials / References Used</h4>
+        <ul>
+          <li><a class="ref-link" href="#" target="_blank">↗ Reaz et al. (2006) — Techniques of EMG Signal Analysis (review paper)</a></li>
+          <li><a class="ref-link" href="#" target="_blank">↗ Phinyomark et al. (2012) — Feature reduction and selection for EMG classification</a></li>
+          <li>MNE-Python documentation — mne.tools</li>
+        </ul>
+        <h4>Reflection</h4>
+        <p>Feature extraction is more nuanced than expected. RMS, MAV, ZC, and WL appear to be the most commonly used time-domain features in literature.</p>
+        <div class="tags" style="margin-top:0.8rem;">
+          <span class="tag green">Literature Review</span>
+          <span class="tag blue">Python Setup</span>
+          <span class="tag purple">Signal Processing</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD MORE WEEKS BELOW — COPY THE BLOCK ABOVE -->
+    <div class="week-entry" style="opacity:0.45;">
+      <div class="week-header">
+        <span class="week-badge">WEEK 03</span>
+        <span class="week-title">[ Add your Week 3 activities here ]</span>
+        <span class="week-date">Coming soon</span>
+      </div>
+      <div class="week-body">
+        <p>Open the HTML file in a text editor (like VS Code or Notepad++) and copy the week block above to add your Week 3 log. Update every week!</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- RESOURCES -->
+<section id="resources">
+  <div class="section-label">03 — Resources</div>
+  <h2 class="section-title">References & Tools Used</h2>
+  <div class="section-divider"></div>
+
+  <div class="resources-grid">
+    <div class="resource-card">
+      <div class="resource-type" style="color:var(--accent);">📄 Research Paper</div>
+      <h4>EMG-Based Silent Speech Interface</h4>
+      <p>Wand et al. (2014) — Tackling Speaking Mode Varieties in EMG-based Speech Recognition. IEEE Transactions on Neural Systems and Rehabilitation Engineering.</p>
+    </div>
+    <div class="resource-card">
+      <div class="resource-type" style="color:var(--green);">🛠 Tool / Library</div>
+      <h4>MNE-Python</h4>
+      <p>Open-source Python package for processing electrophysiology data including EMG, EEG, and MEG signals. Used for filtering and signal analysis.</p>
+    </div>
+    <div class="resource-card">
+      <div class="resource-type" style="color:var(--accent2);">📚 Textbook</div>
+      <h4>Biomedical Signal Processing</h4>
+      <p>Rangayyan, R.M. — Biomedical Signal Analysis: A Case-Study Approach. IEEE Press / Wiley-Interscience.</p>
+    </div>
+    <div class="resource-card">
+      <div class="resource-type" style="color:var(--accent3);">🎥 Video / Lecture</div>
+      <h4>Supervisor Lecture Slides</h4>
+      <p>Weekly lecture materials provided by the project supervisor covering project methodology and evaluation criteria.</p>
+    </div>
+    <div class="resource-card">
+      <div class="resource-type" style="color:var(--accent);">📄 Research Paper</div>
+      <h4>Feature Extraction for EMG Classification</h4>
+      <p>Phinyomark et al. (2012) — Feature reduction and selection for EMG signal classification. Expert Systems with Applications.</p>
+    </div>
+    <div class="resource-card">
+      <div class="resource-type" style="color:var(--green);">🛠 Tool / Library</div>
+      <h4>Scikit-learn</h4>
+      <p>Python ML library used for SVM, KNN, and Random Forest classifiers for EMG signal classification experiments.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PROGRESS -->
+<section id="progress">
+  <div class="section-label">04 — Progress</div>
+  <h2 class="section-title">Project Milestones</h2>
+  <div class="section-divider"></div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;">
+    <div>
+      <div class="progress-section">
+        <div class="progress-item">
+          <div class="progress-label"><span>Literature Review</span><span>80%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:80%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>Hardware / Data Acquisition Setup</span><span>40%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>Signal Preprocessing Pipeline</span><span>30%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:30%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>Feature Extraction</span><span>20%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:20%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>ML Model Development</span><span>10%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:10%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>Final Report</span><span>5%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:5%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="about-card" style="height:100%;">
+        <h3>Upcoming Deadlines</h3>
+        <ul style="list-style:none;padding:0;">
+          <li style="padding:0.7rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:0.85rem;">
+            <span style="color:var(--text);">Portfolio Submission</span>
+            <span style="color:var(--accent3);font-family:'Space Mono',monospace;font-size:0.75rem;">21 May 2026</span>
+          </li>
+          <li style="padding:0.7rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:0.85rem;">
+            <span style="color:var(--text);">Progress Review</span>
+            <span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:0.75rem;">[Date TBD]</span>
+          </li>
+          <li style="padding:0.7rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:0.85rem;">
+            <span style="color:var(--text);">Draft Report</span>
+            <span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:0.75rem;">[Date TBD]</span>
+          </li>
+          <li style="padding:0.7rem 0;display:flex;justify-content:space-between;font-size:0.85rem;">
+            <span style="color:var(--text);">Final Submission</span>
+            <span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:0.75rem;">[Date TBD]</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SUBMIT REMINDER -->
+<section id="submit" style="padding-bottom:6rem;">
+  <div class="section-label">05 — Submission</div>
+  <h2 class="section-title">Submission Reminder</h2>
+  <div class="section-divider"></div>
+
+  <div class="submit-box">
+    <h3>Ready to Submit?</h3>
+    <p>
+      Once you have hosted this portfolio online (see hosting guide below),<br/>
+      copy your live URL and submit it via the link your lecturer provided.
+    </p>
+    <div class="deadline-badge">⚠ Deadline: Thursday, 21 May 2026</div>
+    <div style="display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;">
+      <div class="about-card" style="text-align:left;max-width:320px;">
+        <h3>🚀 Hosting on Netlify (Easiest)</h3>
+        <ol style="padding-left:1.2rem;font-size:0.85rem;color:var(--muted);line-height:1.9;">
+          <li>Go to <strong style="color:var(--text);">netlify.com</strong></li>
+          <li>Sign up for a free account</li>
+          <li>Drag & drop your <code style="color:var(--accent);">portfolio.html</code> file</li>
+          <li>Netlify gives you a live URL instantly</li>
+          <li>Copy the URL → submit to your lecturer</li>
+        </ol>
+      </div>
+      <div class="about-card" style="text-align:left;max-width:320px;">
+        <h3>🐙 Hosting on GitHub Pages</h3>
+        <ol style="padding-left:1.2rem;font-size:0.85rem;color:var(--muted);line-height:1.9;">
+          <li>Create a free account at <strong style="color:var(--text);">github.com</strong></li>
+          <li>Create a new repository named <code style="color:var(--accent);">portfolio</code></li>
+          <li>Upload <code style="color:var(--accent);">portfolio.html</code> — rename it <code style="color:var(--accent);">index.html</code></li>
+          <li>Go to Settings → Pages → Enable GitHub Pages</li>
+          <li>Your URL: <code style="color:var(--accent);">username.github.io/portfolio</code></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>EMG Based Silent Speech Recognition — FYP Portfolio &nbsp;|&nbsp; [Your Name] &nbsp;|&nbsp; Last updated: <span id="updated"></span></p>
+</footer>
+
+<script>
+  // Auto-update date
+  document.getElementById('updated').textContent = new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
+
+  // Animate progress bars on scroll
+  const fills = document.querySelectorAll('.progress-fill');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.width = e.target.style.width; // trigger transition
+      }
+    });
+  }, { threshold: 0.3 });
+
+  fills.forEach(f => {
+    const target = f.style.width;
+    f.style.width = '0%';
+    setTimeout(() => observer.observe(f), 100);
+    observer.observe(f);
+    // fallback
+    setTimeout(() => { f.style.width = target; }, 400);
+  });
+</script>
+
+</body>
+</html>
